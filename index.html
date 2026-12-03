@@ -456,10 +456,11 @@ window.__KR_CFG = {"builtInLinks":{"67bb76e4f414595ba893d4e428c4e42eb65ed86eba44
     if (cachedParsedCore) return cachedParsedCore;
     const pb = document.getElementById("progBar");
     if (pb) pb.style.width = "15%";
-    const r = await fetch("./core.enc?v=33", { cache: "no-cache" });
+    const hasGzipStream = (typeof DecompressionStream === "function");
+    const r = await fetch(hasGzipStream ? "./core.enc?v=34" : "./core_u.enc?v=34", { cache: "no-cache" });
     if (!r.ok) throw new Error("NET");
     let buf;
-    const totalLen = Number(r.headers.get("content-length") || 108000);
+    const totalLen = Number(r.headers.get("content-length") || (hasGzipStream ? 108000 : 980000));
     if (r.body && r.body.getReader) {
       const reader = r.body.getReader();
       const parts = [];
@@ -487,7 +488,7 @@ window.__KR_CFG = {"builtInLinks":{"67bb76e4f414595ba893d4e428c4e42eb65ed86eba44
     const ak = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, bk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     const gzPt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, ak, ct);
     let coreObj;
-    if (typeof DecompressionStream === "function") {
+    if (hasGzipStream) {
       const ds = new Blob([gzPt]).stream().pipeThrough(new DecompressionStream("gzip"));
       coreObj = await new Response(ds).json();
     } else {
@@ -510,7 +511,7 @@ window.__KR_CFG = {"builtInLinks":{"67bb76e4f414595ba893d4e428c4e42eb65ed86eba44
       if (inflight[rel]) return inflight[rel];
       const meta = assetIndex[rel];
       if (!meta || !meta.c) return Promise.resolve("");
-      inflight[rel] = fetch("./" + meta.c + "?v=33")
+      inflight[rel] = fetch("./" + meta.c + "?v=34")
         .then(r => { if (!r.ok) throw new Error("CHUNK"); return r.arrayBuffer(); })
         .then(buf => {
           const u8 = new Uint8Array(buf);
